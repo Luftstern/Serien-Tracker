@@ -1,0 +1,36 @@
+name: TMDB-Infos
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+  push:
+    paths: ["webpaket.json", "tools/tmdb.mjs"]
+permissions:
+  contents: write
+concurrency:
+  group: tmdb
+  cancel-in-progress: false
+jobs:
+  holen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/tmdb.mjs
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+      - name: Speichern
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          [ -f mal.json ] || exit 0
+          git add mal.json
+          git diff --cached --quiet && exit 0
+          git commit -m "TMDB-Infos aktualisiert"
+          for i in 1 2 3; do git pull --rebase -X theirs && git push && exit 0; sleep 10; done
+          exit 1
