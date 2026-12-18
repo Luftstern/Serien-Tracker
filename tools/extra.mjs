@@ -202,3 +202,47 @@ for (const k of wdKeys) { const o = wd.get(imdbOf(k)); if (!o || !o.wp || val(k,
 console.log(wpN, "Laufzeiten von Wikipedia");
 console.log("Noch offen:", JSON.stringify(missing()));
 save();
+
+// ---- 6. Letzte Lücken: Wertungen mit wenigen Stimmen (TMDB) und Folgenbilder als Banner (TMDB, TVmaze) ----
+const TT = process.env.TMDB_TOKEN || "";
+async function tmdb(path) {
+  if (!TT) return null;
+  for (let t = 0; t < 3; t++) {
+    let r; try { r = await fetch("https://api.themoviedb.org/3/" + path, { headers: { Authorization: "Bearer " + TT, accept: "application/json" }, signal: AbortSignal.timeout(15000) }); } catch (e) { await sleep(2000); continue; }
+    if (r.status === 429) { await sleep(3000); continue; }
+    if (!r.ok) return null;
+    return r.json();
+  }
+  return null;
+}
+const noBan = k => !(out.a[k] && out.a[k].u) && !banOk(k) && !(out.x[k] && out.x[k].u);
+const IMG = "https://image.tmdb.org/t/p/w1280";
+let lsN = 0, lbN = 0;
+for (const k of allKeys) {
+  const a = out.a[k], id = a && a.id && (/^tv\/(\d+)$/.exec(a.id) || [])[1];
+  const needSc = !val(k, "sc"), needBan = noBan(k);
+  if (!needSc && !needBan) continue;
+  if (id && TT) {
+    const d = await tmdb("tv/" + id + "?append_to_response=images&include_image_language=de,en,null");
+    if (d && needSc && d.vote_count >= 1 && d.vote_average > 0) { const x = out.x[k] || (out.x[k] = { t: now, i: {} }); x.i.sc = Math.round(d.vote_average * 10); x.i.scs = "TMDB"; lsN++; }
+    if (d && needBan) {
+      const b = ((d.images || {}).backdrops || [])[0];
+      let u = b && b.file_path ? IMG + b.file_path : "";
+      if (!u) { const ep = (d.last_episode_to_air && d.last_episode_to_air.still_path) || (d.next_episode_to_air && d.next_episode_to_air.still_path);
+        if (ep) u = IMG + ep; }
+      if (!u) for (const s of (d.seasons || []).filter(s => s.season_number > 0).slice(0, 3)) {
+        const sd = await tmdb("tv/" + id + "/season/" + s.season_number); const e = sd && (sd.episodes || []).find(e => e.still_path);
+        if (e) { u = IMG + e.still_path; break; } }
+      if (u) { (out.x[k] || (out.x[k] = { t: now, i: {} })).u = u; lbN++; }
+    }
+    await sleep(250);
+  }
+  if (noBan(k) && out.x[k] && out.x[k].tvm) {   // TVmaze: Bild einer Folge
+    const e = await tvm("shows/" + out.x[k].tvm + "/episodes"); await sleep(550);
+    const f = Array.isArray(e) && e.find(z => z.image && (z.image.original || z.image.medium));
+    if (f) { out.x[k].u = f.image.original || f.image.medium; lbN++; }
+  }
+}
+console.log(lsN, "Wertungen (TMDB, wenige Stimmen),", lbN, "Banner aus Folgenbildern");
+console.log("Danach offen:", JSON.stringify(missing()), "ohne Banner:", allKeys.filter(noBan).length);
+save();
