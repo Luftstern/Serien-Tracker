@@ -2687,7 +2687,7 @@ function coverImg0(u, slug, banner) { return (slug && !(IS_WEB && !awImgOff()) &
    imgCached(u, slug) || (awBanOk(banner, slug) ? imgCached(banner, slug, "b") : "") || (u && /serienstream\.to\//.test(u) && !awImgOff() && u.replace("/channel/desktop/", "/channel/2x-desktop/")) || (!awImgOff() && slug && AWC[slug] && AWC[slug].d && /serienstream\.to\//.test(AWC[slug].d.cover || "") && coverHi(slug)) ||
    (u && !/serienstream\.to\//.test(u) && !(IS_WEB && slug) ? u : "") || ""; }   // gespeichertes AniList-Cover (z. B. in der eigenen Liste) nie vor dem S.to-Cover
 /* S.to-Bilder laden auf diesem Gerät nicht (z. B. gesperrt): einen Tag lang gleich AniList nehmen, statt jedes Mal erst zu warten */
-function awImgOff() { return IS_WEB && Date.now() - (+localStorage.getItem("st-awimg-off") || 0) < 7 * 864e5; }   // S.to-Cover zuerst, AniList nur als Ersatz
+function awImgOff() { return false; }   // S.to-Cover zuerst, AniList nur als Ersatz
 /* Lädt das S.to-Cover nicht (z. B. S.to gesperrt), springt das Bild auf das AniList-Cover, sonst auf den Platzhalter */
 function imgFb(slug, u, t) { const al = slug ? alCover(slug) : "", up = coverHi(slug);
   return ` data-ph="${esc(t)}"${al && al !== u ? ` data-al="${esc(al)}"` : ""}${up && up !== u ? ` data-up="${esc(up)}"` : ""}`; }
@@ -2897,6 +2897,7 @@ function alRefresh() {
 }
 function got0() { return view === "home" || view === "list"; }
 async function fetchAlBanners(list) {
+  return;
   if (alBusy) return;
   const cur = animes.find(x => x.file === openFile), rank = x => (view === "detail" && cur && x.k === alKey(cur.awSlug, cur.title)) || (view === "preview" && preview && x.k === alKey(preview.slug, preview.title)) ? 0 : 1;
   const todo = list.filter(alNeeds).sort((a, b) => rank(a) - rank(b) || (a.title || "").localeCompare(b.title || "", "de"));   // von A bis Z (geöffneter Serie zuerst)
@@ -2956,7 +2957,8 @@ function alSweep() {
    Admin: alle Serien (gehen mit dem Paket zu den Freunden). Freunde: nur eigene Liste + geöffneter Serie, falls im Paket nichts steht. */
 let malBusy = false, malNext = 0;
 function rateOf(i) { if (i && i.ms) return { n: i.ms * 10, txt: i.ms.toFixed(2).replace(".", ","), src: "MyAnimeList" }; if (i && i.sc) return { n: i.sc, txt: i.sc + " %", src: "AniList" }; return null; }
-async function malSweep(list, run) {   // run = aus „Banner & Cover“ gestartet: nur diese Serien, mit Anzeige; run.all = alle neu holen
+async function malSweep(list, run) {
+  return;   // run = aus „Banner & Cover“ gestartet: nur diese Serien, mit Anzeige; run.all = alle neu holen
   if (run) for (let i = 0; malBusy && i < 600; i++) await wsleep(1000);
   if (malBusy || (!run && Date.now() < malNext) || bgStop) return;
   malBusy = true; let n = 0, done = 0; const t0 = Date.now();
@@ -2982,6 +2984,7 @@ let ksBusy = false;
 Object.values(ALB).forEach(v => { if (v && v.kb && (/default/i.test(v.kb) || !/cover_images?\//.test(v.kb))) v.kb = ""; if (v && v.kb === "" && !v.v6) delete v.kb; });
 function ksNeeds(x) { const v = ALB[x.k]; return v && v.v5 && !v.u && !v.off && (v.kb === undefined || (!v.kb && (Date.now() - (v.kt || 0) > 7 * 864e5 || (v.kt || 0) < 1797411600000))); }   // vor dem 16.12. (neues Kitsu-Bildformat) leer geblieben → nochmal suchen
 async function ksSweep(list) {
+  return;
   if (ksBusy || alBusy) return;
   const todo = list.filter(ksNeeds).sort((a, b) => (a.title || "").localeCompare(b.title || "", "de")); if (!todo.length) return;
   ksBusy = true; let got = 0, kd = 0; const kt0 = Date.now();
@@ -3077,7 +3080,7 @@ setTimeout(loadMalScores, 0);
 setInterval(() => document.querySelectorAll("img:not(.ld)").forEach(im => { if (im.complete) { if (im.naturalWidth || !im.src) im.classList.add("ld"); else imgFail(im); return; }
   if (!/serienstream\.to\//.test(im.src)) return; const r = im.getBoundingClientRect(); if (!r.width || r.bottom < -300 || r.top > innerHeight + 300) return;   // nur sichtbare Bilder
   if (im.dataset.ws !== im.src) { im.dataset.ws = im.src; im.dataset.wt = Date.now(); return; }
-  if (Date.now() - im.dataset.wt > 7000) { im.removeAttribute("data-ws"); imgFail(im, true); } }), 1500);
+  if (Date.now() - im.dataset.wt > 7000 && im.src.includes("/channel/2x-desktop/") && !im.dataset.lo) { im.dataset.lo = 1; im.removeAttribute("data-ws"); im.src = im.src.replace("/channel/2x-desktop/", "/channel/desktop/"); } }), 1500);
 function hsArrows() {
   document.querySelectorAll(".awrowcards, .cwrow").forEach(row => {
     if (row.parentNode.classList.contains("hsw")) return upd(row);
@@ -4191,7 +4194,7 @@ function discHTML(P) {
     <div class="discgrid">${cols.map(c => `<div class="disc"><h4>${esc(c.titel)}</h4>${c.items.map(({ x, a, sub }) => a
       ? `<div class="ditem" data-open="${esc(a.file)}" data-pop="${esc(a.file)}"><div class="th">${coverHTML(a)}</div><div class="dt"><b>${esc(a.title)}</b><small>${esc(sub)}</small></div></div>`
       : `<div class="ditem" ${x.mine ? `data-open="${esc(x.mine.file)}" data-pop="${esc(x.mine.file)}"` : x.key ? `data-awhome="${x.key}" data-pop="aw:${esc(x.slug)}"` : `data-awslug="${esc(x.slug)}" data-pop="aw:${esc(x.slug)}"`}><div class="th">${awImg(x)}</div>
-          <div class="dt"><b>${esc(x.title)}</b><small>${x.mine ? esc(STATUS[x.mine.status].label) : esc(x.info || "aniworld")}</small></div>
+          <div class="dt"><b>${esc(x.title)}</b><small>${x.mine ? esc(STATUS[x.mine.status].label) : esc(x.info || "S.to")}</small></div>
           ${x.mine ? `<i class="sdot" style="background:${STATUS[x.mine.status].color}"></i>` : x.key ? `<button class="dadd" data-awadd="${x.key}" title="Zu deiner Liste hinzufügen">＋</button>` : ""}</div>`).join("")}</div>`).join("")}</div>`;
 }
 
@@ -5050,7 +5053,7 @@ function renderDetail() {
           </div>
         </div>
       </div>
-      <div class="bsrc">${(() => { const k = alKey(a.awSlug, a.title), v = ALB[k], al = alBanner(a.awSlug, a.title); return (al ? "Banner: AniList" : v && v.kb && art.css.includes(v.kb) ? "Banner: Kitsu" : v && v.tb && art.css.includes(v.tb) ? "Banner: TMDB" : "Banner: " + (art.cls ? "Cover" : /url\(/.test(art.css) ? "aniworld" : "keins")); })()}</div></div>
+      <div class="bsrc">${(() => { const k = alKey(a.awSlug, a.title), v = ALB[k], al = alBanner(a.awSlug, a.title); return (al ? "Banner: AniList" : v && v.kb && art.css.includes(v.kb) ? "Banner: Kitsu" : v && v.tb && art.css.includes(v.tb) ? "Banner: TMDB" : "Banner: " + (art.cls ? "Cover" : /url\(/.test(art.css) ? "S.to" : "keins")); })()}</div></div>
     </div>
     <div class="wrap awbody">
       <aside class="awside">
@@ -6654,6 +6657,7 @@ setTimeout(() => {   // nach dem Neuladen weitermachen (nur fehlende)
   toast("Banner-Lauf wird fortgesetzt (nur fehlende) …"); runImgLoad(o, false);
 }, 7000);
 async function runImgLoad2(o, keep) {
+  return toast("Banner & Infos für Serien kommen später über TMDB");
   if (!keep) bgStop = false;
   const L = imgLists();
   const list = [].concat(o.mine ? L.mine : [], o.home ? L.home : [], o.kat ? L.kat : []);
