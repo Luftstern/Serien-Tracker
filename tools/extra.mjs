@@ -220,11 +220,12 @@ const IMG = "https://image.tmdb.org/t/p/w1280";
 let lsN = 0, lbN = 0;
 for (const k of allKeys) {
   const a = out.a[k], id = a && a.id && (/^tv\/(\d+)$/.exec(a.id) || [])[1];
-  const needSc = !val(k, "sc"), needBan = noBan(k);
-  if (!needSc && !needBan) continue;
+  const needSc = !val(k, "sc"), needBan = noBan(k), needStu = !val(k, "stu");
+  if (!needSc && !needBan && !(needStu && id)) continue;
   if (id && TT) {
     const d = await tmdb("tv/" + id + "?append_to_response=images&include_image_language=de,en,null");
     if (d && needSc && d.vote_count >= 1 && d.vote_average > 0) { const x = out.x[k] || (out.x[k] = { t: now, i: {} }); x.i.sc = Math.round(d.vote_average * 10); x.i.scs = "TMDB"; lsN++; }
+    if (d && needStu) { const c = ((d.networks || []).length ? d.networks : d.production_companies || []).map(n => n.name).slice(0, 2); if (c.length && fill(k, "stu", c)) lsN++; }
     if (d && needBan) {
       const b = ((d.images || {}).backdrops || [])[0];
       let u = b && b.file_path ? IMG + b.file_path : "";
