@@ -3596,7 +3596,7 @@ function wrapData(Y) {
       if (isFilm(s)) f++; else e++; days[d] = (days[d] || 0) + 1; months[+d.slice(5, 7) - 1]++; wd[(new Date(d + "T00:00:00").getDay() + 6) % 7]++;
       if (!first || d < first) first = d; if (!last || d > last) last = d; });
     if (!e && !f) continue;
-    const inf = alInfo(a), du = inf && inf.du && inf.du < 60 ? inf.du : 24; min += e * du + f * 110; eps += e; films += f;
+    const inf = alInfo(a), du = inf && inf.du && inf.du <= 180 ? inf.du : 42; min += e * du + f * 110; eps += e; films += f;
     const d = a.awSlug && AWC[a.awSlug] && AWC[a.awSlug].d, gs = (d && d.genres && d.genres.length) ? d.genres : (a.genres || []);
     gs.forEach(g => genre[g] = (genre[g] || 0) + e + f); ((inf && inf.stu) || []).slice(0, 1).forEach(x => studio[x] = (studio[x] || 0) + e + f);
     const c = countMain(a);
@@ -4734,7 +4734,7 @@ function renderStats() {
   let eps = 0, epsTot = 0, films = 0, filmsTot = 0, wmin = 0;
   const per = vis.map(a => { let e = 0, et = 0, f = 0, ft = 0;
     a.seasons.forEach(s => { const c = s.eps.filter(Boolean).length; if (isFilm(s)) { f += c; ft += s.eps.length; } else { e += c; et += s.eps.length; } });
-    eps += e; epsTot += et; films += f; filmsTot += ft; const inf = alInfo(a); wmin += e * ((inf && inf.du && inf.du < 60) ? inf.du : 24) + f * 110; return { a, e, et, f, ft, seasons: virtualParts(a).length }; });
+    eps += e; epsTot += et; films += f; filmsTot += ft; const inf = alInfo(a); wmin += e * ((inf && inf.du && inf.du <= 180) ? inf.du : 42) + f * 110; return { a, e, et, f, ft, seasons: virtualParts(a).length }; });
   const started = per.filter(p => p.e + p.f > 0 || p.a.status === "geschaut").length;   // „Geschaut“ zählt auch ohne Haken als angefangen
   const finished = per.filter(p => p.a.status === "geschaut" || (p.et + p.ft > 0 && p.e + p.f === p.et + p.ft)).length;
   const minutes = wmin, hours = Math.round(minutes / 60);
@@ -4745,7 +4745,7 @@ function renderStats() {
   const mySlugs = new Set(vis.map(a => a.awSlug).filter(Boolean));
   // Gesamtzahlen aus ALLEN Notizen (auch „Kein Status“) + geladenen Serien ohne Notiz – jede Serie nur einmal
   let knownEps = 0, knownFilms = 0, knownAnimes = 0, knownMin = 0; const counted = new Set();
-  const epLen = i => (i && i.du && i.du < 60) ? i.du : 24;   // Folgenlänge laut TMDB, sonst 24 Min.
+  const epLen = i => (i && i.du && i.du <= 180) ? i.du : 42;   // Folgenlänge laut TMDB, sonst 24 Min.
   for (const a of animes) { let e = 0, f = 0; a.seasons.forEach(s => { if (isFilm(s)) f += s.eps.length; else e += s.eps.length; });
     if (e + f) { knownAnimes++; knownEps += e; knownFilms += f; knownMin += e * epLen(alInfo(a)) + f * 110; } if (a.awSlug) counted.add(a.awSlug); }
   for (const k in cache) { if (counted.has(k)) continue; const st = (cache[k].d || {}).staffeln || []; let e = 0, f = 0;
