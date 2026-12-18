@@ -2694,7 +2694,7 @@ function imgFb(slug, u, t) { const al = slug ? alCover(slug) : "", up = coverHi(
 function coverHi(slug) { const c = slug && AWC[slug] && AWC[slug].d && AWC[slug].d.cover; if (c && !awImgOff() && /serienstream\.to\//.test(c)) return c.replace("/channel/desktop/", "/channel/2x-desktop/"); return (slug && alCover(slug)) || ""; }
 /* Banner-Reihenfolge: AniList → S.to (nur Ersatz) */
 /* S.to-Banner nur, wenn die Bild-Adresse zum Serie gehört (S.to: …/backdrop/desktop/<slug>-xxxx).
-   Sonst hat der Knopf ein Bild von einem anderen Serie erwischt (z. B. #Compass → Witch Hat Atelier). */
+   Sonst hat der Knopf ein Bild von einer anderen Serie erwischt (z. B. #Compass → Witch Hat Atelier). */
 function awBanOk(u, slug) {
   if (!u || !slug || /^(blob|data):/.test(u)) return true;
   const n = x => String(x).toLowerCase().replace(/[^a-z0-9]+/g, "");
@@ -4316,7 +4316,7 @@ function renderHome() {
   clearInterval(heroTimer);
   const P = awParts();
   if (!animes.length && !P.h) {
-    $("main").innerHTML = `<div class="wrap"><div class="empty"><h2>Deine Liste ist noch leer</h2><p>Tipp oben in die <b>Suchleiste</b> und füg deinen ersten Serie hinzu.<br>Oder hol dir mit dem Knopf <b>„→ Serien Tracker“</b> die S.to-Startseite: <button class="link" data-awhelp>So geht's</button></p></div></div>`;
+    $("main").innerHTML = `<div class="wrap"><div class="empty"><h2>Deine Liste ist noch leer</h2><p>Tipp oben in die <b>Suchleiste</b> und füg deine erste Serie hinzu.<br>Oder hol dir mit dem Knopf <b>„→ Serien Tracker“</b> die S.to-Startseite: <button class="link" data-awhelp>So geht's</button></p></div></div>`;
     bindAwHome($("main")); return;
   }
   // Die Suchleiste ändert die Startseite nicht – Treffer zeigt nur das Aufklapp-Menü
@@ -6398,7 +6398,7 @@ function handOver(txt, keep) {
 }
 $("btnAw").onclick = () => { if (!Store.mode) { toast("Wähle zuerst einen Speicherort"); return; } openAwDialog(view === "detail" ? animes.find(x => x.file === openFile) : null); };
 
-// Kopierten S.to-Text verarbeiten: Liste, Serie auf der offenen Seite oder passenden Serie suchen
+// Kopierten S.to-Text verarbeiten: Liste, Serie auf der offenen Seite oder passende Serie suchen
 function routeAw(t, a) {
   let d = parseAniworld(t);
   if (!d) { toast("Das ist kein (vollständiger) kopierter S.to-Text. Erst den Lesezeichen-Knopf auf S.to klicken."); return false; }
@@ -6424,7 +6424,7 @@ function routeAw(t, a) {
     toast("Startseite von S.to übernommen (" + d.bereiche.length + " Bereiche)");
     setView("home"); return true;
   }
-  if (a && d.slug && a.awSlug && a.awSlug !== d.slug) a = null;   // offene Seite gehört zu einem anderen Serie
+  if (a && d.slug && a.awSlug && a.awSlug !== d.slug) a = null;   // offene Seite gehört zu einer anderen Serie
   if (!a && d.slug) a = animes.find(x => x.awSlug === d.slug) || animes.find(x => d.serie && (normTitle(x.title) === normTitle(d.serie) || similar(x.title, d.serie) >= 0.8));
   if (a) { if (view !== "detail" || openFile !== a.file) openDetail(a.file); applyAniworldText(a, t); return true; }
   // Serie noch nicht in der Liste: Liste wählen und direkt aus den S.to-Daten anlegen
@@ -6445,7 +6445,7 @@ function routeAw(t, a) {
   openSearchDialog("add");
   $("addQuery").value = d.serie || d.slug || "";
   $("addQuery").dispatchEvent(new Event("input"));
-  toast("Wähle den passenden Serie – die S.to-Daten werden danach übernommen.");
+  toast("Wähle die passende Serie – die S.to-Daten werden danach übernommen.");
   return true;
 }
 
