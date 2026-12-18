@@ -1562,7 +1562,7 @@ dialog:not(.authdlg) :focus-visible { outline: 2px solid var(--accent); outline-
   .calgrid { grid-template-columns: repeat(2, 1fr); }
   .hauth .hlogin { display: none; }
 }
-</style>
+.norate{opacity:.6}</style>
 </head>
 <body>
 
@@ -4918,7 +4918,7 @@ function renderPreview() {
           <button id="pvBack" class="dback">← Zurück</button>
           <h1>${esc(P.title)}</h1>
           ${(() => { const parts = [];
-            if (rateOf(info)) parts.push(`<span>${ic("star", 14)} <b>${rateOf(info).txt}</b> auf ${rateOf(info).src}</span>`);
+            if (rateOf(info)) parts.push(`<span>${ic("star", 14)} <b>${rateOf(info).txt}</b> auf ${rateOf(info).src}</span>`); else if (malDone) parts.push(`<span class="norate">${ic("star", 14)} Keine Wertung</span>`);
             if (info && (info.stu || []).length) parts.push(`<span>Sender <b>${esc(info.stu.join(", "))}</b></span>`);
             if (info && info.yr) parts.push(`<span>Jahr <b>${awYrTxt(P.slug, info.yr)}</b></span>`);
             if (awFsk(P.slug) != null) parts.push(`<span><b>FSK ${awFsk(P.slug)}</b></span>`);
@@ -5065,7 +5065,7 @@ function renderDetail() {
           <button id="dBack" class="dback">← Zurück</button>
           <h1>${esc(a.title)}</h1>
           ${(() => { const i = alInfo(a), at = airingText(a); const parts = [];
-            if (rateOf(i)) parts.push(`<span>${ic("star", 14)} <b>${rateOf(i).txt}</b> auf ${rateOf(i).src}</span>`);
+            if (rateOf(i)) parts.push(`<span>${ic("star", 14)} <b>${rateOf(i).txt}</b> auf ${rateOf(i).src}</span>`); else if (malDone) parts.push(`<span class="norate">${ic("star", 14)} Keine Wertung</span>`);
             if (i && (i.stu || []).length) parts.push(`<span>Sender <b>${esc(i.stu.join(", "))}</b></span>`);
             if (i && i.yr) parts.push(`<span>Jahr <b>${awYrTxt(a.awSlug, i.yr)}</b></span>`);
             if (awFsk(a.awSlug) != null) parts.push(`<span><b>FSK ${awFsk(a.awSlug)}</b></span>`);
