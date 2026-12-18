@@ -33,7 +33,7 @@ async function details(id) {
   const nx = d.next_episode_to_air;
   return { u: d.backdrop_path ? "https://image.tmdb.org/t/p/w1280" + d.backdrop_path : "",
     i: { sc: d.vote_count >= 5 ? Math.round(d.vote_average * 10) : 0, du: (d.episode_run_time || [])[0] || (d.last_episode_to_air && d.last_episode_to_air.runtime) || 0, ep: d.number_of_episodes || 0,
-      st: ST[d.status] || "", stu: (d.networks || []).map(n => n.name).slice(0, 2), ...(nx && nx.air_date ? { nx: { at: Math.floor(Date.parse(nx.air_date + "T20:00:00Z") / 1000), e: nx.episode_number, s: nx.season_number } } : {}) } };
+      st: ST[d.status] || "", stu: ((d.networks || []).length ? d.networks : d.production_companies || []).map(n => n.name).slice(0, 2), ...(nx && nx.air_date ? { nx: { at: Math.floor(Date.parse(nx.air_date + "T20:00:00Z") / 1000), e: nx.episode_number, s: nx.season_number } } : {}) } };
 }
 async function match(slug, title, d) {
   if (d.imdb) { const f = await api("find/" + d.imdb + "?external_source=imdb_id"); const h = f && (f.tv_results || [])[0]; if (h) return h.id; }
