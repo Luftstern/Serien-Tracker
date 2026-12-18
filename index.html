@@ -2815,7 +2815,7 @@ function scanWidget(p) {
   const cur = steps.findIndex(x => x.st === "run");
   const mini = !!localStorage.getItem("st-w-min"), curS = steps[cur] || {};
   el.className = "show" + (mini ? " min" : "");
-  el.innerHTML = `<div class="alw-top wtoggle" title="Ein-/ausklappen">${ic("refresh", 14)} <b>${mini ? esc(curS.l || "S.to-Scan") + (p.t ? " · " + Math.round(p.d / p.t * 100) + " %" : "") : "aniworld-Scan · Ablauf"}</b><span class="wmin">${mini ? "▴" : "▾"}</span></div>
+  el.innerHTML = `<div class="alw-top wtoggle" title="Ein-/ausklappen">${ic("refresh", 14)} <b>${mini ? esc(curS.l || "S.to-Scan") + (p.t ? " · " + Math.round(p.d / p.t * 100) + " %" : "") : "S.to-Scan · Ablauf"}</b><span class="wmin">${mini ? "▴" : "▾"}</span></div>
     <ol class="sw-steps">${steps.map((x, k) => `<li class="${x.st}${x.q ? " q" : ""}"><span class="sw-ic">${IC[x.st] || ""}</span><span class="sw-l">${esc(x.l)}${x.q ? ' <em>Warteschlange</em>' : ""}${k === cur + 1 && x.st === "wait" ? ' <em class="nx">als Nächstes</em>' : ""}</span>${x.i ? `<small>${esc(x.i)}</small>` : ""}${k === cur ? prog : ""}</li>`).join("")}</ol>
     ${p.m ? `<small class="sw-msg">${esc(p.m)}</small>` : ""}
     <div class="sw-foot"><button class="btn small" id="scanStopBtn">■ Scan stoppen</button>${q ? `<button class="link" id="swQDel">Warteschlange löschen</button>` : ""}</div>`;
@@ -4184,7 +4184,7 @@ function discHTML(P) {
   if (paused.length) extra.push({ titel: "⏸ Wieder aufnehmen?", items: paused.slice(0, 5).map(a => ({ a, sub: progText(a) + " Folgen" })) });
   const cat = awCatalog().filter(c => !animes.some(a => a.awSlug === c[0]) && !used.has(c[0]));
   if (cat.length) { const pick = []; for (let i = 0; i < 5 && cat.length; i++) pick.push(cat.splice(Math.floor(Math.random() * cat.length), 1)[0]);
-    extra.push({ titel: "Aus dem Katalog", items: pick.map(c => ({ x: { slug: c[0], title: c[1], cover: c[2] || "", key: null, info: "aniworld-Katalog" } })) }); }
+    extra.push({ titel: "Aus dem Katalog", items: pick.map(c => ({ x: { slug: c[0], title: c[1], cover: c[2] || "", key: null, info: "S.to-Katalog" } })) }); }
   while (cols.length % 4 && extra.length) cols.push(extra.shift());
   if (!cols.length) return "";
   return `<div class="ahead"><h2>Entdecken</h2></div>
