@@ -2738,6 +2738,16 @@ if (WEB_ADMIN) document.documentElement.classList.add("isadmin");
 if (IS_WEB) { document.documentElement.classList.add("isweb"); try { if (FB_CONFIG && !localStorage.getItem("st-cloud-uid")) { $("uWrap").hidden = true; $("hAuth").hidden = false; } } catch (e) {} }   // Freunde-Version: keine Lade-Anzeige unten links
 let ALB = {}; try { ALB = JSON.parse(localStorage.getItem("st-al-banner") || "{}"); } catch (e) {}
 /* Banner/Infos-Speicher: passt er nicht mehr in localStorage (Serien: über 9.000 Einträge), liegt er in IndexedDB und ist nach dem Neuladen sofort wieder da */
+/* Große Daten (Katalog, Startseite) passen nicht immer in den Browser-Speicher (localStorage, ~5 MB für die ganze Website,
+   Serie und Serien Tracker teilen ihn). Dann liegen sie im Speicher der Seite und in IndexedDB, statt dass das Laden abbricht. */
+function bigGet(k) { const B = window.__BIG; return B && k in B ? B[k] : localStorage.getItem(k); }
+function bigSet(k, v) { const B = window.__BIG || (window.__BIG = {}); B[k] = v;
+  try { localStorage.setItem(k, v); } catch (e) { try { localStorage.removeItem(k); } catch (x) {} }
+  albDB().then(db => db.transaction("alb", "readwrite").objectStore("alb").put(v, k)).catch(() => {}); }
+const BIG_READY = (async () => { const keys = ["st-aw-catalog", "st-aw-home"].filter(k => !localStorage.getItem(k)); if (!keys.length) return;
+  try { const db = await albDB(); let n = 0; for (const k of keys) { const v = await new Promise(r => { const q = db.transaction("alb").objectStore("alb").get(k); q.onsuccess = () => r(q.result); q.onerror = () => r(null); });
+      if (typeof v === "string" && !(k in (window.__BIG || {}))) { (window.__BIG || (window.__BIG = {}))[k] = v; n++; } }
+    if (n && typeof render === "function") setTimeout(() => { const y = scrollY; render(); scrollTo(0, y); }, 0); } catch (e) {} })();
 function albDB() { return new Promise((res, rej) => { const r = indexedDB.open("serientracker-alb", 1); r.onupgradeneeded = () => r.result.createObjectStore("alb"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
 let albT = 0, albInIdb = false;
 function albSave() { clearTimeout(albT); albT = setTimeout(async () => { const j = JSON.stringify(ALB);
@@ -3870,7 +3880,7 @@ function mergePlan(oldP, newP) {
   const tage = [...m.values()].sort((a, b) => a.datum < b.datum ? -1 : 1);
   return tage.length ? { titel: newP.titel || "Wochenplan", tage } : newP;
 }
-function awHome() { try { return JSON.parse(localStorage.getItem("st-aw-home") || "null"); } catch (e) { return null; } }
+function awHome() { try { return JSON.parse(bigGet("st-aw-home") || "null"); } catch (e) { return null; } }
 
 /* =================== Startseite (Aufbau wie S.to) ===================
    Banner-Karussell → Neueste Episoden → Weiter anschauen → Meine Sammlungen → Entdecken → Cover-Reihen → Dein Überblick.
@@ -5928,7 +5938,7 @@ async function loadAwCache() {
 const AWC_READY = loadAwCache();
 // Beim Neuladen: bis die gespeicherten S.to-Daten da sind, grauer Ladeplatz statt Buchstaben-Platzhalter
 let AWC_OK = false;
-AWC_READY.then(() => { AWC_OK = true; for (const k in AWC) { const x = AWC[k]; if (x && x.d) awmPut(k, x.d); } try { const cat = awCatalog(); let ch = 0; for (const c of cat) { const x = AWC[c[0]]; if (!c[2] && x && x.d && x.d.cover) { c[2] = x.d.cover; ch++; } } if (ch) localStorage.setItem("st-aw-catalog", JSON.stringify(cat)); } catch (e) {}   /* Cover in den Katalog, damit beim Neuladen gleich das S.to-Cover kommt */ if (document.querySelector(".phwait, .kwait")) { const y = scrollY; render(); scrollTo(0, y); } });
+AWC_READY.then(() => { AWC_OK = true; for (const k in AWC) { const x = AWC[k]; if (x && x.d) awmPut(k, x.d); } try { const cat = awCatalog(); let ch = 0; for (const c of cat) { const x = AWC[c[0]]; if (!c[2] && x && x.d && x.d.cover) { c[2] = x.d.cover; ch++; } } if (ch) bigSet("st-aw-catalog", JSON.stringify(cat)); } catch (e) {}   /* Cover in den Katalog, damit beim Neuladen gleich das S.to-Cover kommt */ if (document.querySelector(".phwait, .kwait")) { const y = scrollY; render(); scrollTo(0, y); } });
 function awCache() { return AWC; }
 /* Webseiten-Paket: Katalog, Banner/Cover-Adressen (TMDB/Kitsu), S.to-Startseite und gescannte Folgen.
    Luftstern erstellt es im Tracker (Profil-Menü), es liegt auf der Website als webpaket.json. Freunde bekommen es beim Öffnen automatisch. */
@@ -5943,9 +5953,9 @@ function liteWebPack(d) {
 }
 async function applyWebPack(d, full) {
   await AWC_READY;
-  if (Array.isArray(d.katalog)) { const cat = awCatalog(), have = new Map(cat.map((c, i) => [c[0], i])); d.katalog.forEach(c => { const i = have.get(c[0]); if (i == null) cat.push(c); else if (!cat[i][2] && c[2]) cat[i][2] = c[2]; }); localStorage.setItem("st-aw-catalog", JSON.stringify(cat)); }
+  if (Array.isArray(d.katalog)) { const cat = awCatalog(), have = new Map(cat.map((c, i) => [c[0], i])); d.katalog.forEach(c => { const i = have.get(c[0]); if (i == null) cat.push(c); else if (!cat[i][2] && c[2]) cat[i][2] = c[2]; }); bigSet("st-aw-catalog", JSON.stringify(cat)); }
   if (d.alb) { for (const k in d.alb) { const o = ALB[k], n = d.alb[k]; if (!o || (!o.u && !o.kb && (n.u || n.kb)) || (!o.i && n.i) || (!o.v5 && n.v5) || ((n.t || 0) > (o.t || 0) && !o.fixId)) ALB[k] = n; /* neuere Daten aus dem Paket übernehmen, spart TMDB-Anfragen */ } albSave();  if (typeof loadMalScores === "function") setTimeout(loadMalScores, 0); }
-  if (d.home) { const h = awHome(); if (!h || new Date(h.zeit) < new Date(d.home.zeit)) localStorage.setItem("st-aw-home", JSON.stringify(d.home)); }
+  if (d.home) { const h = awHome(); if (!h || new Date(h.zeit) < new Date(d.home.zeit)) bigSet("st-aw-home", JSON.stringify(d.home)); }
   if (d.aw) { try { const db = await awDB(), tx = db.transaction("aw", "readwrite"), st = tx.objectStore("aw");
       for (const k in d.aw) { const x = full ? d.aw[k] : liteToAw(d.aw[k]), o = AWC[k]; awmPut(k, x.d);
         if (full ? (!o || o.lite || (o.t || 0) < (x.t || 0)) : !o) { AWC[k] = x; st.put(x, k); } }
@@ -6154,11 +6164,11 @@ function cacheAw(d, catArr) {
   const cat = catArr || awCatalog(), title = d.serie || slugTitle(d.slug);
   const i = cat.findIndex(x => x[0] === d.slug);
   if (i >= 0) cat[i] = [d.slug, title, d.cover || cat[i][2] || ""]; else cat.push([d.slug, title, d.cover || ""]);
-  if (!catArr) localStorage.setItem("st-aw-catalog", JSON.stringify(cat));
+  if (!catArr) bigSet("st-aw-catalog", JSON.stringify(cat));
 }
 // Geladene Daten beim späteren Hinzufügen automatisch übernehmen
 function useCached(a) { const c = awCache()[a.awSlug]; if (c) importAll(a, c.d); }
-function awCatalog() { try { return JSON.parse(localStorage.getItem("st-aw-catalog") || "[]"); } catch (e) { return []; } }
+function awCatalog() { try { return JSON.parse(bigGet("st-aw-catalog") || "[]"); } catch (e) { return []; } }
 // Welche Serien deiner Liste brauchen noch einen Scan? (ohne Folgen oder ohne Beschreibung)
 // Nächste Folge als S.to-Staffel/Folge (Staffel 0 = Filme)
 function awNextSE(a) {
@@ -6196,13 +6206,13 @@ let scanTotal = 0, scanRT = null;
 function handleScan(d) {
   if (!d.teil && getQueue()) setTimeout(runQueue, 4000);   // Scan fertig → Warteschlange starten
   const parts = [];
-  if (Array.isArray(d.startseite) && d.startseite.length) { localStorage.setItem("st-aw-home", JSON.stringify({ zeit: new Date().toISOString(), bereiche: d.startseite, neueste: d.neueste || null, plan: mergePlan((awHome() || {}).plan, d.plan) })); parts.push("Startseite"); }
-  else if (d.plan && Array.isArray(d.plan.tage)) { const h = awHome() || { zeit: new Date().toISOString(), bereiche: [], neueste: null }; h.plan = mergePlan(h.plan, d.plan); h.planZeit = new Date().toISOString(); localStorage.setItem("st-aw-home", JSON.stringify(h)); parts.push("Kalender"); }
+  if (Array.isArray(d.startseite) && d.startseite.length) { bigSet("st-aw-home", JSON.stringify({ zeit: new Date().toISOString(), bereiche: d.startseite, neueste: d.neueste || null, plan: mergePlan((awHome() || {}).plan, d.plan) })); parts.push("Startseite"); }
+  else if (d.plan && Array.isArray(d.plan.tage)) { const h = awHome() || { zeit: new Date().toISOString(), bereiche: [], neueste: null }; h.plan = mergePlan(h.plan, d.plan); h.planZeit = new Date().toISOString(); bigSet("st-aw-home", JSON.stringify(h)); parts.push("Kalender"); }
   let newKat = 0;
   if (Array.isArray(d.katalog) && d.katalog.length) {
     const cat = awCatalog(), have = new Map(cat.map((c, i) => [c[0], i])); newKat = d.katalog.filter(x => !have.has(x.slug)).length;
     for (const x of d.katalog) { const row = [x.slug, x.titel || slugTitle(x.slug), x.cover || (have.has(x.slug) && cat[have.get(x.slug)][2]) || ""]; if (have.has(x.slug)) cat[have.get(x.slug)] = row; else cat.push(row); }
-    localStorage.setItem("st-aw-catalog", JSON.stringify(cat)); parts.push(d.katalog.length + " Serien im Katalog");
+    bigSet("st-aw-catalog", JSON.stringify(cat)); parts.push(d.katalog.length + " Serien im Katalog");
     // der ganze Katalog gehört in die Liste → neue Katalog-Serien automatisch als Notiz (ohne Status) anlegen
     if (!d.teil) setTimeout(() => { const have = new Set(animes.map(a => a.awSlug).filter(Boolean)); if (!IS_WEB && Store.mode && !addAllBusy && katItems().some(x => !x.mine && !have.has(x.slug))) addAllCatalog(true); }, 3000);
   }
@@ -6211,7 +6221,7 @@ function handleScan(d) {
     const a = animes.find(y => y.awSlug === x.slug) || animes.find(y => !y.awSlug && (x.serie && normTitle(y.title) === normTitle(x.serie) || awCatalog().some(c => c[0] === x.slug && normTitle(c[1]) === normTitle(y.title))));
     if (a) { a.awSlug = x.slug; importAll(a, x, catArr); touch(a); scheduleSave(a); upd++; } else { cacheAw(x, catArr); cached++; }   // eigene Serien auch merken, damit Jahr/FSK ins Paket kommen
   }
-  if (cached) try { localStorage.setItem("st-aw-catalog", JSON.stringify(catArr)); } catch (e) {}
+  if (cached) try { bigSet("st-aw-catalog", JSON.stringify(catArr)); } catch (e) {}
   if (d.teil) {   // Zwischenstand eines langen Scans
     scanTotal = (scanTotal || 0) + (d.animes || []).length;
     clearTimeout(scanRT); scanRT = setTimeout(render, 1500);
@@ -6243,7 +6253,7 @@ function handleAwList(d) {
     const cat = d.animes.map(x => [x.slug, x.titel || slugTitle(x.slug), x.cover || ""]);
     const cached = awCache();
     for (const k in cached) if (!cat.some(c => c[0] === k)) cat.push([k, cached[k].d.serie || slugTitle(k), cached[k].d.cover || ""]);
-    localStorage.setItem("st-aw-catalog", JSON.stringify(cat));
+    bigSet("st-aw-catalog", JSON.stringify(cat));
     toast("" + cat.length + " Serien von S.to für die Suche gespeichert");
     return;
   }
@@ -6263,7 +6273,7 @@ function handleAwList(d) {
       const picked = [...$("awListBody").querySelectorAll("input:checked")].map(el => items[+el.dataset.i]);
       const cat = awCatalog(), have = new Set(cat.map(c => c[0]));
       picked.forEach(x => { if (!have.has(x.slug)) cat.push([x.slug, x.titel, x.cover || ""]); });
-      localStorage.setItem("st-aw-catalog", JSON.stringify(cat));
+      bigSet("st-aw-catalog", JSON.stringify(cat));
       dl.close(); toast("" + picked.length + " Serien für die Suche geladen (nicht zur Liste hinzugefügt)");
       return;
     }
@@ -6449,12 +6459,12 @@ function routeAw(t, a) {
   if (d.kalender) {
     const h = awHome() || { zeit: new Date().toISOString(), bereiche: [], neueste: null };
     h.plan = mergePlan(h.plan, d.plan); h.planZeit = new Date().toISOString();
-    localStorage.setItem("st-aw-home", JSON.stringify(h));
+    bigSet("st-aw-home", JSON.stringify(h));
     toast("Serien-Kalender übernommen (" + d.plan.tage.length + " Tage, " + d.plan.tage.reduce((a, t) => a + t.items.length, 0) + " Folgen)");
     setView("kalender"); return true;
   }
   if (d.startseite) {
-    localStorage.setItem("st-aw-home", JSON.stringify({ zeit: new Date().toISOString(), bereiche: d.bereiche, neueste: d.neueste || null, plan: mergePlan((awHome() || {}).plan, d.plan) }));
+    bigSet("st-aw-home", JSON.stringify({ zeit: new Date().toISOString(), bereiche: d.bereiche, neueste: d.neueste || null, plan: mergePlan((awHome() || {}).plan, d.plan) }));
     toast("Startseite von S.to übernommen (" + d.bereiche.length + " Bereiche)");
     setView("home"); return true;
   }
