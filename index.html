@@ -2688,9 +2688,13 @@ let awProbeDone = false;
 function awWait() { return IS_WEB && !awProbeDone && !!localStorage.getItem("st-awimg-off"); }   // Test läuft noch: kurz Platzhalter statt TMDB
 function coverImg(u, slug, banner) { const r = coverImg0(u, slug, banner); if (r) return r; if (!slug || !IS_WEB) return "";
   if (!AWC_OK || awWait()) return ""; return alCover(slug) || (u && !/serienstream\.to\//.test(u) ? u : "") || ""; }
-function stCatMap() { const W = window; if (!W.__stcm || Date.now() - W.__stcmT > 30000) { W.__stcm = new Map(awCatalog().map(c => [c[0], c])); W.__stcmT = Date.now(); } return W.__stcm; }
-function stCovFix(u, slug) { if (!u || !slug || !/\/channel\//.test(u)) return ""; const f = (u.split("/").pop() || "").split("?")[0].replace(/-[A-Za-z0-9]{6,}$/, "");
-  if (!f || f === slug) return ""; const M = stCatMap(); if (!M.has(f)) return ""; const c = M.get(slug); return c && c[2] && c[2] !== u ? c[2].replace(/\/channel\/(?:thumb|2x-mobile|desktop|2x-desktop)\//, "/channel/mobile/") : ""; }
+function stCatMap() { const W = window; if (!W.__stcm || Date.now() - W.__stcmT > 30000) { W.__stcm = new Map(awCatalog().map(c => [c[0], c])); W.__sthc = new Map(); const h = awHome();
+    if (h && h.bereiche) for (const b of h.bereiche) for (const x of b.animes || []) for (const u of [x.cover, x.bild]) if (u && /\/channel\//.test(u)) { if (!W.__sthc.has(x.slug)) W.__sthc.set(x.slug, []); W.__sthc.get(x.slug).push(u); }
+    W.__stcmT = Date.now(); } return W.__stcm; }
+function stOther(u, slug) { const f = (String(u).split("/").pop() || "").split("?")[0].replace(/-[A-Za-z0-9]{6,}$/, ""); return !!f && f !== slug && stCatMap().has(f); }   // Dateiname gehört zu einer anderen Serie
+function stCovFix(u, slug) { if (!u || !slug || !/\/channel\//.test(u) || !stOther(u, slug)) return ""; const c = stCatMap().get(slug);
+  const ok = [c && c[2]].concat(window.__sthc.get(slug) || []).find(v => v && v !== u && !stOther(v, slug));
+  return ok ? ok.replace(/\/channel\/(?:thumb|2x-thumb|2x-mobile|desktop|2x-desktop)\//, "/channel/mobile/") : ""; }
 function coverImg0(u, slug, banner) { const fx = stCovFix(u, slug); if (fx) return fx; return (slug && !(IS_WEB && !awImgOff()) && IMG.get("C:" + slug)) ||   // Cover nur von S.to (voll > klein), TMDB nur für Banner
    imgCached(u, slug) || (awBanOk(banner, slug) ? imgCached(banner, slug, "b") : "") || (u && /serienstream\.to\//.test(u) && !awImgOff() && u.replace(/\/channel\/(?:thumb|2x-mobile|desktop|2x-desktop)\//, "/channel/mobile/")) || (!awImgOff() && slug && AWC[slug] && AWC[slug].d && /serienstream\.to\//.test(AWC[slug].d.cover || "") && coverHi(slug)) ||
    (u && !/serienstream\.to\//.test(u) && !(IS_WEB && slug) ? u : "") || ""; }   // gespeichertes TMDB-Cover (z. B. in der eigenen Liste) nie vor dem S.to-Cover
@@ -3051,13 +3055,13 @@ let awImgFail = 0, awImgGood = false;
 /* Schon einmal geladene Bilder nach dem Neuzeichnen nicht noch mal einblenden */
 const seenImg = new Set(), seenBg = new Set();
 new MutationObserver(ms => { const old = new Map();   // beim Neuzeichnen das alte Bild-Element weiterverwenden, wenn es noch lädt (sonst fängt es von vorne an)
-  for (const m of ms) for (const n of m.removedNodes) if (n.nodeType === 1) (n.tagName === "IMG" ? [n] : n.querySelectorAll("img")).forEach(im => { if (im.src && !old.has(im.src)) old.set(im.src, im); });
+  for (const m of ms) for (const n of m.removedNodes) if (n.nodeType === 1) (n.tagName === "IMG" ? [n] : n.querySelectorAll("img")).forEach(im => { if (im.src) { if (!old.has(im.src)) old.set(im.src, []); old.get(im.src).push(im); } });
   for (const m of ms) for (const n of m.addedNodes) { if (n.nodeType !== 1 || !n.isConnected) continue;
   const els = n.matches("img, .art, .awh-bg") ? [n] : []; els.push(...n.querySelectorAll("img, .art, .awh-bg"));
   for (const el of els) { if (el.tagName === "IMG") { if (seenImg.has(el.src)) { if (el.__keep) { el.classList.add("ld"); continue; }   // schon geladen: das alte, fertig dekodierte Element weiterverwenden, sonst blitzt das Bild beim Neuzeichnen kurz leer auf
-        const o = old.get(el.src); if (o && !o.isConnected && o.complete && o.naturalWidth) { old.delete(el.src); o.className = el.className; for (const a of el.attributes) if (a.name !== "src" && a.name !== "class") o.setAttribute(a.name, a.value); o.__keep = true; el.replaceWith(o); o.classList.add("ld"); }
+        const L = old.get(el.src) || [], o = L.find(x => !x.isConnected && x.complete && x.naturalWidth); if (o) { L.splice(L.indexOf(o), 1); o.className = el.className; for (const a of el.attributes) if (a.name !== "src" && a.name !== "class") o.setAttribute(a.name, a.value); o.__keep = true; el.replaceWith(o); o.classList.add("ld"); }
         else el.classList.add("ld"); continue; }
-      const o = el.__keep ? null : old.get(el.src); if (o && !o.isConnected && o.parentNode == null && !o.classList.contains("ld")) { old.delete(el.src); o.className = el.className; for (const a of el.attributes) if (a.name !== "src" && a.name !== "class") o.setAttribute(a.name, a.value); el.replaceWith(o); }
+      const L = el.__keep ? [] : old.get(el.src) || [], o = L.find(x => !x.isConnected && x.parentNode == null && !x.classList.contains("ld")); if (o) { L.splice(L.indexOf(o), 1); o.className = el.className; for (const a of el.attributes) if (a.name !== "src" && a.name !== "class") o.setAttribute(a.name, a.value); el.replaceWith(o); }
       continue; }
     const u = (el.style.backgroundImage.match(/url\(["']?([^"')]+)/) || [])[1]; if (!u) continue; if (seenBg.has(u)) el.style.animation = "none"; else seenBg.add(u); } } })
   .observe(document.documentElement, { childList: true, subtree: true });
