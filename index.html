@@ -3629,7 +3629,7 @@ function wrapCov(a) { return a ? coverImg(a.cover, a.awSlug, "") : ""; }
 function wrImg(a, cls) { const u = wrapCov(a); return u ? `<img${cls ? ` class="${cls}"` : ""} src="${esc(u)}" alt="" referrerpolicy="no-referrer">` : `<span${cls ? ` class="${cls}"` : ""}></span>`; }
 // Level-System: 1 Folge = 1 XP, 1 Film = 3 XP, fertiger Serie = 10 XP
 const LVL_NEED = L => L <= 1 ? 0 : Math.round(50000 * Math.pow((L - 1) / 99, 2));   // XP gesamt für Level L (Level 100 = 50.000 XP)
-const LVL_RANKS = [[1, "Couch-Neuling"], [5, "Pilotfolgen-Gucker"], [10, "Staffel-Starter"], [20, "Cliffhanger-Opfer"], [30, "Binge-Watcher"], [40, "Staffelfinale-Jäger"], [50, "Couch-Kapitän"], [60, "Nur-noch-eine-Folge-Profi"], [70, "Showrunner"], [80, "Kult-Kenner"], [90, "Prime-Time-Ikone"], [100, "Serien-Legende"]];   // alle 10 Level ein Rang, am Anfang öfter
+const LVL_RANKS = [[1, "Red Shirt"], [5, "Nachtwache"], [10, "Peaky Blinder"], [20, "Upside-Down-Überlebender"], [30, "Jedi-Ritter"], [40, "Time Lord"], [50, "Hand des Königs"], [60, "Heisenberg"], [70, "Drachenreiter"], [80, "Khaleesi"], [90, "The One Who Knocks"], [100, "Auf dem Eisernen Thron"]];   // alle 10 Level ein Rang, am Anfang öfter
 function lvlOf(xp) { let L = 1; while (L < 100 && xp >= LVL_NEED(L + 1)) L++; return L; }
 function lvlRank(L) { let r = LVL_RANKS[0][1]; for (const [l, t] of LVL_RANKS) if (L >= l) r = t; return r; }
 function lvlHTML(eps, films, done) {
