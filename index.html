@@ -3632,7 +3632,7 @@ function wrapCov(a) { return a ? coverImg(a.cover, a.awSlug, "") : ""; }
 function wrImg(a, cls) { const u = wrapCov(a); return u ? `<img${cls ? ` class="${cls}"` : ""} src="${esc(u)}" alt="" referrerpolicy="no-referrer">` : `<span${cls ? ` class="${cls}"` : ""}></span>`; }
 // Level-System: 1 Folge = 1 XP, 1 Film = 3 XP, fertiger Serie = 10 XP
 const LVL_NEED = L => L <= 1 ? 0 : Math.round(50000 * Math.pow((L - 1) / 99, 2));   // XP gesamt für Level L (Level 100 = 50.000 XP)
-const LVL_RANKS = [[1, "Rookie"], [5, "Officer"], [10, "Training Officer"], [20, "Detective"], [30, "Sergeant"], [40, "Lieutenant"], [50, "Captain"], [60, "Commander"], [70, "Deputy Chief"], [80, "Chief of Police"], [90, "Hand des Königs"], [100, "Auf dem Eisernen Thron"]];   // alle 10 Level ein Rang, am Anfang öfter
+const LVL_RANKS = [[1, "Trailer-Gucker"], [5, "Pilotfolgen-Tester"], [10, "Intro-Überspringer"], [20, "„Nur noch eine Folge“-Sager"], [30, "Cliffhanger-Opfer"], [40, "Spoiler-Flüchtling"], [50, "Couch-Kartoffel"], [60, "„Schaust du noch?“-Ignorierer"], [70, "Staffelfinale-Überlebender"], [80, "Schlafmangel-Profi"], [90, "Herr der Fernbedienung"], [100, "Endgegner der Couch"]];   // alle 10 Level ein Rang, am Anfang öfter
 function lvlOf(xp) { let L = 1; while (L < 100 && xp >= LVL_NEED(L + 1)) L++; return L; }
 function lvlRank(L) { let r = LVL_RANKS[0][1]; for (const [l, t] of LVL_RANKS) if (L >= l) r = t; return r; }
 function lvlHTML(eps, films, done) {
